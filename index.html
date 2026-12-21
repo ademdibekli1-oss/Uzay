@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0c1118">
+<title>ARES-1 v19.0 — Modular Frontier 3D Ultimate</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="haze" style="position:fixed;left:0;right:0;top:0;height:28%;pointer-events:none;z-index:2;background:linear-gradient(180deg,rgba(200,220,240,.08),rgba(200,220,240,0))"></div>
+<div id="vignette"></div>
+<div id="xray-pill" style="display:none;position:fixed;top:92px;right:10px;z-index:6;padding:3px 9px;border-radius:99px;background:rgba(16,24,34,.82);border:1px solid #58d0f0;font-size:9.5px;font-weight:750;color:#c8f0ff;pointer-events:none">🔍 İç Görünüm</div>
+<div id="crisis-glow"></div>
+
+<header id="top">
+  <div class="top-row">
+    <div class="brand">ARES-1 <em>v19</em></div>
+    <div class="meta-pill" id="meta-lbl">SOL 1 · ÇÖL · İLKBAHAR</div>
+    <div class="top-btns">
+      <button id="b-bell" title="Bildirimler">🔔</button>
+      <button id="b-gfx" title="Grafik kalitesi">HD</button>
+      <button id="b-fs" title="Tam ekran">⛶</button>
+      <button id="b-mute" title="Ses">🔊</button>
+    </div>
+  </div>
+  <div class="res-strip">
+    <div class="rc"><small>⚡ ENERJİ</small><b id="r-p">120</b></div>
+    <div class="rc"><small>◉ O₂</small><b id="r-o">110</b></div>
+    <div class="rc"><small>💧 SU</small><b id="r-w">110</b></div>
+    <div class="rc"><small>🥬 GIDA</small><b id="r-f">130</b></div>
+    <div class="rc"><small>🔩 METAL</small><b id="r-m">150</b></div>
+    <div class="rc"><small>👥 NÜFUS</small><b id="r-s">6/6</b></div>
+  </div>
+</header>
+
+<div id="storm-bar" style="display:none;position:fixed;top:92px;left:50%;transform:translateX(-50%);z-index:6;padding:4px 12px;border-radius:99px;background:rgba(120,42,32,.92);border:1px solid #ff9c7a;font-size:10.5px;font-weight:750;letter-spacing:.03em;white-space:nowrap"></div>
+<div id="photo-stamp">ARES-1 · SOL 1 · 6 KOLONİST</div>
+<div id="toast"></div>
+
+<aside id="inspect">
+  <div class="dhead"><div><h3 id="in-title"></h3><small id="in-status"></small></div><button id="in-x" style="padding:3px 8px">✕</button></div>
+  <p id="in-desc"></p>
+  <div id="in-meta"></div>
+  <div id="in-extra"></div>
+  <div class="iacts">
+    <button id="in-link" class="primary">🔗 Bağla</button>
+    <button id="in-move">↔ Taşı</button>
+    <button id="in-off">⏻</button>
+    <button id="in-clean" class="good" style="display:none">🧹 Temizle</button>
+    <button id="in-rep" class="good" style="display:none">🔧 Onar</button>
+    <button id="in-del" class="danger">♻ Yık</button>
+  </div>
+</aside>
+
+<footer id="bottom">
+  <div id="bar">
+    <button id="b-pause">Ⅱ</button>
+    <button id="b-spd">1×</button>
+    <button id="b-auto">🤖 AI</button>
+    <button id="b-rover">🚐 Keşif</button>
+    <button id="b-cam">🎥 Genel</button>
+    <button id="b-cancel" style="display:none">✕ İptal</button>
+    <span style="flex:1"></span>
+    <button id="b-menu">⋯ Menü</button>
+  </div>
+  <div id="builds"></div>
+</footer>
+
+<!-- Start / Planet Selector Modal -->
+<div id="start-modal" class="modal">
+  <div class="dlg">
+    <div style="font-size:10px;letter-spacing:.12em;color:var(--accent);font-weight:800">İLK AYAK İZİ DEĞİL, İLK ŞEHİR · FOR ALL MANKIND</div>
+    <h2>Planetbase: Frontier 3D Ultimate</h2>
+    <p>Tam 17.0 oyun beyni (BFS koridor ağı, spam yapmayan akıllı otopilot AI, teknoloji, ticaret, görevler, göktaşı savunması) gerçek <b>Three.js 3D</b> grafik motoruyla birleşti.</p>
+    <div class="pgrid" id="p-grid">
+      <button class="primary" data-p="desert">🟠 Çöl Gezegeni<br><small>Kolay · Kum fırtınası</small></button>
+      <button data-p="frozen">🔵 Donmuş Gezegen<br><small>Orta · Tipi & yüksek rüzgâr</small></button>
+      <button data-p="moon">⚪ Çorak Ay<br><small>Zor · Rüzgâr yok · Patlama</small></button>
+      <button data-p="storm">🟣 Fırtına Gezegeni<br><small>Çok Zor · İyon fırtınası</small></button>
+    </div>
+    <select id="agency-sel" style="width:100%;margin-top:6px;padding:8px 10px;border-radius:10px;background:#121820;border:1px solid #3a4c5e;color:#eef4f8;font:inherit;font-size:11.5px">
+      <option value="nasa">🇺🇸 NASA (Turuncu ACES · Dengeli)</option>
+      <option value="roscosmos">★ Roscosmos (Beyaz-Mavi · +%15 Maden)</option>
+      <option value="helios">☀ Helios (Siyah-Altın · +120 Kredi)</option>
+      <option value="indep">🌍 Bağımsız (Yüksek Moral)</option>
+    </select>
+    <select id="mode-sel" style="width:100%;margin-top:6px;padding:8px 10px;border-radius:10px;background:#121820;border:1px solid #3a4c5e;color:#eef4f8;font:inherit;font-size:11.5px">
+      <option value="normal">🎮 Standart Koloni</option>
+      <option value="ironman">💀 Ironman Modu (Tek Kayıt)</option>
+      <option value="solar">☀ Senaryo: Sadece Güneş</option>
+      <option value="rescue">🆘 Senaryo: Kurtarma Üssü</option>
+      <option value="weekly">🏁 Haftalık Meydan Okuma</option>
+    </select>
+    <button id="b-start" class="primary" style="width:100%;padding:11px;margin-top:6px">🚀 3D KOLONİYİ BAŞLAT</button>
+    <button id="b-load" style="width:100%;padding:9px;margin-top:6px;display:none">📂 KAYDI YÜKLE</button>
+  </div>
+</div>
+
+<!-- Unified Menu Modal -->
+<div id="menu-modal" class="modal hidden">
+  <div class="dlg">
+    <div class="dhead"><h2>Koloni Menüsü</h2><button id="menu-x" style="padding:4px 9px">✕</button></div>
+    <div class="mgrid">
+      <button id="m-tech">🔬 Teknoloji</button>
+      <button id="m-trade">🛸 Tüccar & Bot</button>
+      <button id="m-msn">🎯 Görevler</button>
+      <button id="m-cnt">📜 İhaleler</button>
+      <button id="m-mil">🏆 Madalya & Günlük</button>
+      <button id="m-cht">📊 Grafik & Sağlık</button>
+      <button id="m-pwr">⚡ Enerji Önceliği</button>
+      <button id="m-rol">👷 Rol Atama</button>
+      <button id="m-rdc">🧹 Yolları Temizle</button>
+      <button id="m-crew">👨‍👩‍👧 Kolonistler & Kuşak</button>
+      <button id="m-pol">📜 Tüzük & Politika</button>
+      <button id="m-mega">🏗 Mega Projeler</button>
+      <button id="m-sys">🪐 Yıldız Haritası</button>
+      <button id="m-act">🎬 4 Perde Sezon</button>
+      <button id="m-reg">🗺 Bölge Haritası</button>
+      <button id="m-orb">🛰 Yörünge Üssü</button>
+      <button id="m-rover">🚐 Rover Gönder</button>
+      <button id="m-sup">🚀 İkmal Mekiği</button>
+      <button id="m-cam">⌖ Kamerayı Merkezle</button>
+      <button id="m-save">💾 Kayıt Yuvaları</button>
+      <button id="m-reset" class="danger">↺ Yeni Oyun</button>
+    </div>
+  </div>
+</div>
+
+<!-- Narrative Decision Modal -->
+<div id="choice-modal" class="modal hidden">
+  <div class="dlg">
+    <div class="dhead"><h2 id="ch-title">Olay</h2></div>
+    <p id="ch-body"></p>
+    <div id="ch-btns" style="display:flex;flex-direction:column;gap:6px"></div>
+  </div>
+</div>
+
+<!-- Rename Building Modal -->
+<div id="rename-modal" class="modal hidden">
+  <div class="dlg">
+    <div class="dhead"><h2>Bina İsmini Değiştir</h2><button id="rn-x" style="padding:4px 9px">✕</button></div>
+    <input id="rn-inp" maxlength="24" placeholder="Örn: Ayşe'nin Serası" style="width:100%;padding:9px 11px;border-radius:10px;background:#121820;border:1px solid #3a4c5e;color:#eef4f8;font:inherit;margin-bottom:10px">
+    <button id="rn-ok" class="primary" style="width:100%;padding:9px">Kaydet</button>
+  </div>
+</div>
+
+<!-- Sub Modal (Tech / Trade / Missions) -->
+<div id="sub-modal" class="modal hidden">
+  <div class="dlg">
+    <div class="dhead"><h2 id="sub-title">Panel</h2><button id="sub-x" style="padding:4px 9px">✕</button></div>
+    <div id="sub-body"></div>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
